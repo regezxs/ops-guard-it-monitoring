@@ -1,0 +1,86 @@
+groups:
+  - name: opsguard_infrastructure
+    rules:
+      - alert: HighCPUUsage
+        expr: opsguard_cpu_usage_percent >= 85
+        for: 2m
+        labels:
+          severity: high
+          category: infrastructure
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is {{ $value }}%."
+
+      - alert: HighMemoryUsage
+        expr: opsguard_memory_usage_percent >= 85
+        for: 2m
+        labels:
+          severity: high
+          category: infrastructure
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is {{ $value }}%."
+
+      - alert: HighDiskUsage
+        expr: opsguard_disk_usage_percent >= 85
+        for: 2m
+        labels:
+          severity: high
+          category: infrastructure
+        annotations:
+          summary: "High disk usage detected"
+          description: "Disk usage is {{ $value }}%."
+
+      - alert: CriticalResourceUsage
+        expr: '{__name__=~"opsguard_(cpu|memory|disk)_usage_percent"} >= 95'
+        for: 1m
+        labels:
+          severity: critical
+          category: infrastructure
+        annotations:
+          summary: "Critical resource usage"
+          description: "Resource utilization reached {{ $value }}%."
+
+  - name: opsguard_services
+    rules:
+      - alert: ServiceUnavailable
+        expr: opsguard_service_up == 0
+        for: 1m
+        labels:
+          severity: high
+          category: availability
+        annotations:
+          summary: "Service health check failed"
+          description: "{{ $labels.service }} failed its health check."
+
+      - alert: HighServiceLatency
+        expr: opsguard_service_response_time_ms >= 1000
+        for: 2m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "High service latency"
+          description: "{{ $labels.service }} response time is {{ $value }} ms."
+
+  - name: opsguard_monitoring
+    rules:
+      - alert: ExporterDown
+        expr: up{job="opsguard"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: monitoring
+        annotations:
+          summary: "OpsGuard exporter is offline"
+          description: "Prometheus cannot scrape OpsGuard metrics."
+
+      - alert: StaleMetrics
+        expr: time() - opsguard_last_collection_timestamp >= 120
+        for: 1m
+        labels:
+          severity: critical
+          category: monitoring
+        annotations:
+          summary: "Metrics collection is outdated"
+          description: "Last successful collection was {{ $value }} seconds ago."
