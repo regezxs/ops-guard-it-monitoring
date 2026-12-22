@@ -1,0 +1,95 @@
+
+name: OpsGuard Continuous Integration
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    name: Code and Configuration Validation
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            collector/requirements.txt
+            backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r collector/requirements.txt
+          pip install -r backend/requirements.txt
+
+      - name: Validate Python syntax
+        run: |
+          python -m compileall -q collector backend tests
+
+      - name: Run automated tests
+        run: |
+          python -m unittest discover -s tests -v
+
+      - name: Validate backend import
+        run: |
+          python -c "from backend.app.main import app; print(app.title)"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check frontend/js/app.js
+
+      - name: Validate Grafana dashboard JSON
+        run: |
+          python -m json.tool \
+            monitoring/grafana/dashboards/it-operations-center.json \
+            > /dev/null
+
+      - name: Prepare validation environment
+        run: |
+          cp .env.example .env
+
+      - name: Validate Docker Compose
+        run: |
+          docker compose config --quiet
+
+      - name: Validate Prometheus configuration
+        run: |
+          docker compose run --rm --no-deps \
+            --entrypoint /bin/promtool \
+            prometheus check config \
+            /etc/prometheus/prometheus.yml
+
+      - name: Validate Prometheus alert rules
+        run: |
+          docker compose run --rm --no-deps \
+            --entrypoint /bin/promtool \
+            prometheus check rules \
+            /etc/prometheus/alert_rules.yml
+
+      - name: Validation completed
+        run: |
+          echo "OpsGuard validation completed successfully."
