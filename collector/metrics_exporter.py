@@ -6,6 +6,7 @@ from datetime import datetime
 from prometheus_client import Gauge, start_http_server
 from system_metrics import collect_system_metrics
 from service_monitor import monitor_services
+from database import persist_collection
 
 
 COLLECTION_INTERVAL = 30
@@ -86,6 +87,11 @@ LAST_COLLECTION = Gauge(
     "Timestamp of last successful collection"
 )
 
+DATABASE_PERSISTENCE = Gauge(
+    "opsguard_database_persistence_success",
+    "Result of the last database persistence attempt"
+)
+
 STATUSES = (
     "UP",
     "DEGRADED",
@@ -98,12 +104,13 @@ STATUSES = (
 
 def update_metrics():
     metrics = collect_system_metrics()
+    services = monitor_services()
 
     CPU_USAGE.set(metrics["cpu"]["usage_percent"])
     MEMORY_USAGE.set(metrics["memory"]["usage_percent"])
     DISK_USAGE.set(metrics["disk"]["usage_percent"])
 
-    for service in monitor_services():
+    for service in services:
         name = service["name"]
         status = service["status"]
 
@@ -167,6 +174,30 @@ def update_metrics():
             )
 
     LAST_COLLECTION.set_to_current_time()
+
+    try:
+        persistence_success = persist_collection(
+            metrics,
+            services
+        )
+
+        DATABASE_PERSISTENCE.set(
+            1 if persistence_success else 0
+        )
+
+        if not persistence_success:
+            logger.warning(
+                "Database persistence failed. "
+                "Prometheus monitoring remains active."
+            )
+
+    except Exception:
+        DATABASE_PERSISTENCE.set(0)
+
+        logger.exception(
+            "Unexpected database error. "
+            "Prometheus monitoring remains active."
+        )
 
 
 if __name__ == "__main__":

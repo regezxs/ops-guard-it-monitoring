@@ -3,5 +3,8 @@ charset-normalizer==3.5.3
 idna==3.22
 prometheus_client==0.27.0
 psutil==7.2.2
+psycopg==3.3.10
+psycopg-binary==3.3.10
+python-dotenv==1.2.4
 requests==2.34.2
 urllib3==2.8.1
