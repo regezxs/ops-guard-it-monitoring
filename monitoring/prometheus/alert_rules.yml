@@ -1,3 +1,4 @@
+
 groups:
   - name: opsguard_infrastructure
     rules:
@@ -44,17 +45,20 @@ groups:
   - name: opsguard_services
     rules:
       - alert: ServiceUnavailable
-        expr: opsguard_service_up == 0
+        expr: opsguard_service_down == 1
         for: 1m
         labels:
           severity: high
           category: availability
         annotations:
           summary: "Service health check failed"
-          description: "{{ $labels.service }} failed its health check."
+          description: "{{ $labels.service }} is classified as DOWN."
 
       - alert: HighServiceLatency
-        expr: opsguard_service_response_time_ms >= 1000
+        expr: |
+          (opsguard_service_response_time_ms >= 1000)
+          and on(service, job, instance)
+          (opsguard_service_up == 1)
         for: 2m
         labels:
           severity: warning
@@ -62,6 +66,26 @@ groups:
         annotations:
           summary: "High service latency"
           description: "{{ $labels.service }} response time is {{ $value }} ms."
+
+      - alert: ServiceRateLimited
+        expr: opsguard_service_rate_limited == 1
+        for: 1m
+        labels:
+          severity: warning
+          category: rate_limit
+        annotations:
+          summary: "API rate limit exceeded"
+          description: "{{ $labels.service }} reached its API request limit. Automatic backoff is active."
+
+      - alert: ServiceAccessRestricted
+        expr: opsguard_service_restricted == 1
+        for: 1m
+        labels:
+          severity: high
+          category: access
+        annotations:
+          summary: "Service access restricted"
+          description: "{{ $labels.service }} returned an access restriction."
 
   - name: opsguard_monitoring
     rules:

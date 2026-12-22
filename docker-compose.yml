@@ -1,16 +1,13 @@
 services:
-
   prometheus:
     image: prom/prometheus:v3.5.0
     container_name: opsguard-prometheus
     restart: unless-stopped
     network_mode: host
-
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
       - prometheus_data:/prometheus
-
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
@@ -22,21 +19,34 @@ services:
     container_name: opsguard-grafana
     restart: unless-stopped
     network_mode: host
-
     environment:
       GF_SERVER_HTTP_ADDR: "127.0.0.1"
       GF_SERVER_HTTP_PORT: "3000"
       GF_SECURITY_ADMIN_USER: "admin"
       GF_USERS_ALLOW_SIGN_UP: "false"
-
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
-
     depends_on:
       - prometheus
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: opsguard-alertmanager
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/alertmanager/secrets:/etc/alertmanager/secrets:ro
+      - alertmanager_data:/alertmanager
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+      - "--web.listen-address=127.0.0.1:9093"
+      - "--cluster.listen-address="
 
 volumes:
   prometheus_data:
   grafana_data:
+  alertmanager_data:

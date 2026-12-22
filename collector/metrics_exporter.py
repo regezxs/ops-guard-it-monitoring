@@ -1,6 +1,8 @@
+
 import time
 import logging
 
+from datetime import datetime
 from prometheus_client import Gauge, start_http_server
 from system_metrics import collect_system_metrics
 from service_monitor import monitor_services
@@ -55,6 +57,30 @@ SERVICE_STATUS = Gauge(
     ["service", "status"]
 )
 
+SERVICE_DOWN = Gauge(
+    "opsguard_service_down",
+    "Service health check classified as down",
+    ["service"]
+)
+
+SERVICE_RATE_LIMITED = Gauge(
+    "opsguard_service_rate_limited",
+    "Service API rate limit exceeded",
+    ["service"]
+)
+
+SERVICE_RESTRICTED = Gauge(
+    "opsguard_service_restricted",
+    "Service access restricted",
+    ["service"]
+)
+
+SERVICE_LAST_CHECK = Gauge(
+    "opsguard_service_last_check_timestamp",
+    "Timestamp of last actual service health check",
+    ["service"]
+)
+
 LAST_COLLECTION = Gauge(
     "opsguard_last_collection_timestamp",
     "Timestamp of last successful collection"
@@ -85,6 +111,24 @@ def update_metrics():
             1 if status in ("UP", "DEGRADED") else 0
         )
 
+        SERVICE_DOWN.labels(service=name).set(
+            1 if status == "DOWN" else 0
+        )
+
+        SERVICE_RATE_LIMITED.labels(service=name).set(
+            1 if status == "RATE_LIMITED" else 0
+        )
+
+        SERVICE_RESTRICTED.labels(service=name).set(
+            1 if status == "RESTRICTED" else 0
+        )
+
+        SERVICE_LAST_CHECK.labels(service=name).set(
+            datetime.fromisoformat(
+                service["timestamp"]
+            ).timestamp()
+        )
+
         latency = service["response_time_ms"]
 
         SERVICE_LATENCY.labels(service=name).set(
@@ -101,6 +145,25 @@ def update_metrics():
                 status=possible_status
             ).set(
                 1 if status == possible_status else 0
+            )
+
+        if status == "RATE_LIMITED":
+            logger.warning(
+                "%s | API rate limit exceeded",
+                name
+            )
+
+        elif status == "RESTRICTED":
+            logger.warning(
+                "%s | Access restricted",
+                name
+            )
+
+        elif status == "DOWN":
+            logger.error(
+                "%s | Health check failed: %s",
+                name,
+                service["error"]
             )
 
     LAST_COLLECTION.set_to_current_time()

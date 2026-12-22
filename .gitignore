@@ -34,3 +34,6 @@ Thumbs.db
 # Frontend
 node_modules/
 dist/
+
+# Alertmanager secrets
+monitoring/alertmanager/secrets/

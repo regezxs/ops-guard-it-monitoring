@@ -339,7 +339,7 @@
           "refId": "A"
         }
       ],
-      "title": "Service Health",
+      "title": "Health Check Success",
       "type": "stat"
     },
     {
@@ -489,7 +489,7 @@
           "refId": "A"
         }
       ],
-      "title": "Services Online",
+      "title": "Successful Checks",
       "type": "stat"
     },
     {
@@ -810,7 +810,7 @@
         "type": "prometheus",
         "uid": "eg7nseyj1id4wd"
       },
-      "description": "Current availability of monitored external services",
+      "description": "Current health status of monitored external services.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -819,15 +819,35 @@
           "mappings": [
             {
               "options": {
-                "0": {
-                  "color": "dark-red",
-                  "index": 0,
-                  "text": "UNAVAILABLE"
-                },
                 "1": {
                   "color": "dark-green",
+                  "index": 0,
+                  "text": "UP"
+                },
+                "2": {
+                  "color": "dark-orange",
                   "index": 1,
-                  "text": "AVAILABLE"
+                  "text": " DEGRADED"
+                },
+                "3 ": {
+                  "color": "dark-yellow",
+                  "index": 2,
+                  "text": "RATE LIMITED"
+                },
+                "4": {
+                  "color": "dark-purple",
+                  "index": 3,
+                  "text": "RESTRICTED"
+                },
+                "5 ": {
+                  "color": "dark-red",
+                  "index": 4,
+                  "text": "DOWN"
+                },
+                "6 ": {
+                  "color": "text",
+                  "index": 5,
+                  "text": "UNKNOWN"
                 }
               },
               "type": "value"
@@ -879,14 +899,14 @@
         {
           "editorMode": "code",
           "exemplar": false,
-          "expr": "opsguard_service_up",
+          "expr": "sum by (service) (\r\n  (opsguard_service_status{status=\"UP\"} * 1)\r\n  or\r\n  (opsguard_service_status{status=\"DEGRADED\"} * 2)\r\n  or\r\n  (opsguard_service_status{status=\"RATE_LIMITED\"} * 3)\r\n  or\r\n  (opsguard_service_status{status=\"RESTRICTED\"} * 4)\r\n  or\r\n  (opsguard_service_status{status=\"DOWN\"} * 5)\r\n  or\r\n  (opsguard_service_status{status=\"UNKNOWN\"} * 6)\r\n)",
           "instant": true,
           "legendFormat": "{{service}}",
           "range": false,
           "refId": "A"
         }
       ],
-      "title": "Service Availability",
+      "title": "Service Status",
       "type": "stat"
     },
     {
@@ -1136,8 +1156,8 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 4,
-        "w": 9,
+        "h": 8,
+        "w": 4,
         "x": 10,
         "y": 29
       },
@@ -1173,6 +1193,75 @@
       ],
       "title": "Last Collection",
       "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "eg7nseyj1id4wd"
+      },
+      "description": "Time elapsed since the last actual service health check.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 14,
+        "x": 0,
+        "y": 37
+      },
+      "id": 13,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.1.0",
+      "targets": [
+        {
+          "editorMode": "code",
+          "exemplar": false,
+          "expr": "time() - opsguard_service_last_check_timestamp",
+          "instant": true,
+          "legendFormat": "{{service}}",
+          "range": false,
+          "refId": "A"
+        }
+      ],
+      "title": "Last Service Check",
+      "type": "stat"
     }
   ],
   "preload": false,
@@ -1182,12 +1271,12 @@
     "list": []
   },
   "time": {
-    "from": "now-6h",
+    "from": "now-15m",
     "to": "now"
   },
   "timepicker": {},
   "timezone": "browser",
   "title": "IT Operations Center",
   "uid": "a2d8b5df-8683-43b4-b3c8-05371db6bfa3",
-  "version": 16
+  "version": 20
 }
