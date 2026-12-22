@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="OpsGuard IT Operations and Incident Management Center">
+
+    <title>OpsGuard | IT Operations Center</title>
+
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <script src="/static/js/app.js" defer></script>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">OG</div>
+            <div>
+                <h1>OpsGuard</h1>
+                <span>IT OPERATIONS CENTER</span>
+            </div>
+        </div>
+
+        <div class="nav-label">WORKSPACE</div>
+
+        <nav class="navigation">
+            <a href="#overview" class="nav-link active">Overview</a>
+            <a href="#infrastructure" class="nav-link">Infrastructure</a>
+            <a href="#services" class="nav-link">Services</a>
+            <a href="#incidents" class="nav-link">Incidents</a>
+        </nav>
+
+        <div class="nav-label">MONITORING TOOLS</div>
+
+        <nav class="navigation">
+            <a href="http://localhost:3000" target="_blank" rel="noopener noreferrer">Grafana ↗</a>
+            <a href="http://localhost:9090" target="_blank" rel="noopener noreferrer">Prometheus ↗</a>
+            <a href="http://localhost:9093" target="_blank" rel="noopener noreferrer">Alertmanager ↗</a>
+            <a href="/docs" target="_blank" rel="noopener noreferrer">API Documentation ↗</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span>OPSGUARD v1.0.0</span>
+            <p>Developed by Letícia Reges</p>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="eyebrow">OPERATIONS WORKSPACE</span>
+                <h2>IT Operations Center</h2>
+            </div>
+
+            <div class="topbar-actions">
+                <span id="system-status" class="status-badge">
+                    CONNECTING
+                </span>
+
+                <button id="refresh-button" type="button">
+                    Refresh
+                </button>
+            </div>
+        </header>
+
+        <div id="error-banner" role="alert" hidden></div>
+
+        <section id="overview">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Operational Overview</h2>
+                    <p>Infrastructure, service health and incident intelligence.</p>
+                </div>
+
+                <span id="last-update">Waiting for data...</span>
+            </div>
+
+            <div class="metrics-grid">
+
+                <article class="metric-card">
+                    <span class="metric-label">CPU USAGE</span>
+                    <strong id="cpu-value">--%</strong>
+                    <progress id="cpu-progress" max="100" value="0"></progress>
+                    <small>Processor utilization</small>
+                </article>
+
+                <article class="metric-card">
+                    <span class="metric-label">MEMORY USAGE</span>
+                    <strong id="memory-value">--%</strong>
+                    <progress id="memory-progress" max="100" value="0"></progress>
+                    <small>Memory utilization</small>
+                </article>
+
+                <article class="metric-card">
+                    <span class="metric-label">DISK USAGE</span>
+                    <strong id="disk-value">--%</strong>
+                    <progress id="disk-progress" max="100" value="0"></progress>
+                    <small>Storage utilization</small>
+                </article>
+
+                <article class="metric-card">
+                    <span class="metric-label">HEALTH CHECK SUCCESS</span>
+                    <strong id="health-value">--%</strong>
+                    <small id="services-summary">Waiting for services</small>
+                </article>
+
+                <article class="metric-card">
+                    <span class="metric-label">AVERAGE RESPONSE</span>
+                    <strong id="latency-value">-- ms</strong>
+                    <small>Successful service checks</small>
+                </article>
+
+                <article class="metric-card">
+                    <span class="metric-label">ACTIVE INCIDENTS</span>
+                    <strong id="active-incidents">--</strong>
+                    <small id="critical-incidents">-- critical incidents</small>
+                </article>
+
+            </div>
+
+        </section>
+
+        <section id="infrastructure">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Infrastructure Monitoring</h2>
+                    <p>Historical resource utilization.</p>
+                </div>
+
+                <span id="hostname">Host: --</span>
+            </div>
+
+            <article class="panel">
+
+                <div class="panel-header">
+                    <h3>Resource Usage History</h3>
+
+                    <div class="chart-legend">
+                        <span class="legend-cpu">CPU</span>
+                        <span class="legend-memory">Memory</span>
+                        <span class="legend-disk">Disk</span>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="infrastructure-chart"
+                            role="img"
+                            aria-label="Historical CPU, memory and disk usage chart">
+                    </canvas>
+                </div>
+
+                <div class="panel-footer">
+                    <span id="collection-status">
+                        Waiting for infrastructure metrics
+                    </span>
+                </div>
+
+            </article>
+
+        </section>
+
+        <section id="services">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Service Monitoring</h2>
+                    <p>External endpoint health and response performance.</p>
+                </div>
+            </div>
+
+            <article class="panel">
+
+                <div class="table-wrapper">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th>HTTP</th>
+                                <th>Response Time</th>
+                                <th>Last Check</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="services-table">
+                            <tr>
+                                <td colspan="5">Loading services...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </article>
+
+        </section>
+
+        <section id="incidents">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Incident Management</h2>
+                    <p>Track, acknowledge and investigate operational incidents.</p>
+                </div>
+            </div>
+
+            <div class="incident-summary">
+
+                <article class="summary-card">
+                    <span>Total Incidents</span>
+                    <strong id="total-incidents">--</strong>
+                </article>
+
+                <article class="summary-card">
+                    <span>Open</span>
+                    <strong id="open-incidents">--</strong>
+                </article>
+
+                <article class="summary-card">
+                    <span>Acknowledged</span>
+                    <strong id="acknowledged-incidents">--</strong>
+                </article>
+
+                <article class="summary-card">
+                    <span>Resolved</span>
+                    <strong id="resolved-incidents">--</strong>
+                </article>
+
+            </div>
+
+            <article class="panel">
+
+                <div class="panel-header">
+                    <h3>Incident Registry</h3>
+
+                    <div class="filters">
+
+                        <select id="status-filter" aria-label="Filter by status">
+                            <option value="">All statuses</option>
+                            <option value="OPEN">Open</option>
+                            <option value="ACKNOWLEDGED">Acknowledged</option>
+                            <option value="RESOLVED">Resolved</option>
+                        </select>
+
+                        <select id="severity-filter" aria-label="Filter by severity">
+                            <option value="">All severities</option>
+                            <option value="critical">Critical</option>
+                            <option value="high">High</option>
+                            <option value="warning">Warning</option>
+                            <option value="info">Info</option>
+                        </select>
+
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Incident</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Started At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="incidents-table">
+                            <tr>
+                                <td colspan="6">Loading incidents...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </article>
+
+        </section>
+
+        <footer class="main-footer">
+            <span>OpsGuard IT Operations Center</span>
+            <span>Python · FastAPI · PostgreSQL · Prometheus · Grafana</span>
+        </footer>
+
+    </main>
+
+    <dialog id="incident-modal">
+
+        <div class="modal-header">
+            <h2>Incident Details</h2>
+            <button id="close-modal" type="button" aria-label="Close dialog">×</button>
+        </div>
+
+        <div id="incident-details"></div>
+
+        <h3>Incident Timeline</h3>
+
+        <div id="incident-timeline"></div>
+
+    </dialog>
+
+    <dialog id="acknowledge-modal">
+
+        <form id="acknowledge-form">
+
+            <div class="modal-header">
+                <h2>Acknowledge Incident</h2>
+            </div>
+
+            <input type="hidden" id="acknowledge-id">
+
+            <label for="operator-name">Operator Name</label>
+
+            <input type="text"
+                   id="operator-name"
+                   maxlength="100"
+                   required
+                   placeholder="Enter your name">
+
+            <label for="operator-description">Description</label>
+
+            <textarea id="operator-description"
+                      maxlength="1000"
+                      required
+                      placeholder="Describe your initial investigation"></textarea>
+
+            <div class="modal-actions">
+                <button id="cancel-acknowledge" type="button">Cancel</button>
+                <button type="submit">Confirm Acknowledgment</button>
+            </div>
+
+        </form>
+
+    </dialog>
+
+</body>
+</html>
